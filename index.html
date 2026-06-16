@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tablero de Squads — Podemos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#E9EEE9; --panel:#FBFCFB; --ink:#1B2A20; --muted:#5B6B60;
+    --line:#D4DDD4; --green:#2E7D32; --green-d:#1B5E20;
+    --exp:#16A34A; --prac:#CA8A04; --nov:#DC2626; --ok:#16A34A; --gap:#DC2626; --shared:#B45309;
+    --display:'Space Grotesk',ui-sans-serif,system-ui,sans-serif;
+    --body:'Inter',ui-sans-serif,system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.45}
+  header{padding:18px 22px 12px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:30}
+  h1{font-family:var(--display);font-size:20px;margin:0;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  button{font-family:var(--body);font-weight:600;font-size:12.5px;border:1px solid var(--line);background:#fff;color:var(--ink);
+    padding:7px 12px;border-radius:9px;cursor:pointer;transition:.12s}
+  button:hover{border-color:var(--green);color:var(--green-d)}
+  button.primary{background:var(--green);color:#fff;border-color:var(--green)}
+  button.primary:hover{background:var(--green-d);color:#fff}
+  .spacer{flex:1}
+  .banner{margin:0 22px;margin-top:12px;padding:10px 14px;border-radius:11px;font-size:12.5px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;border:1px solid}
+  .banner.bad{background:#FEF2F2;border-color:#FCA5A5;color:#991B1B}
+  .banner.good{background:#F0FDF4;border-color:#86EFAC;color:#166534}
+  .banner b{font-weight:700}.banner .seg{font-weight:600}
+  .sharednote{margin:8px 22px 0;font-size:12px;color:var(--shared)}
+  .sharednote b{font-weight:700}
+  main{padding:18px 22px 40px}
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:880px){.board{grid-template-columns:1fr}}
+  .tile{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;min-height:230px}
+  .tile.platform{grid-column:1 / -1}
+  .tile-head{display:flex;align-items:center;gap:11px;margin-bottom:10px}
+  .hex{width:46px;height:46px;flex:none;display:grid;place-items:center;color:#fff;font-family:var(--display);font-weight:700;font-size:15px;
+    clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%)}
+  .tile-name{font-family:var(--display);font-weight:600;font-size:15px;line-height:1.15}
+  .tile-scope{color:var(--muted);font-size:11px}
+  .size-pill{margin-left:auto;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:20px;border:1px solid var(--line);white-space:nowrap}
+  .size-pill.ok{color:var(--ok);border-color:#86EFAC;background:#F0FDF4}
+  .size-pill.bad{color:var(--gap);border-color:#FCA5A5;background:#FEF2F2}
+  .cov{display:flex;flex-direction:column;gap:5px;margin-bottom:11px}
+  .cov-row{display:flex;align-items:center;gap:8px;font-size:12px}
+  .chip{font-size:10.5px;font-weight:600;color:#fff;padding:2px 8px;border-radius:7px;white-space:nowrap}
+  .cov-count{margin-left:auto;font-weight:700;font-size:12px}
+  .cov-count.ok{color:var(--ok)} .cov-count.bad{color:var(--gap)} .cov-count.zero{color:#9AA79E}
+  .cov-exp{color:var(--muted);font-size:10.5px;font-weight:500}
+  .step{display:inline-flex;align-items:center;gap:4px;margin-left:8px}
+  .step button{width:20px;height:20px;padding:0;border-radius:6px;font-size:13px;font-weight:700;line-height:1;display:grid;place-items:center;color:var(--ink);background:#fff;border:1px solid var(--line)}
+  .step button:hover{border-color:var(--green);color:var(--green-d);background:#F1F8F1}
+  .step .need{min-width:16px;text-align:center;font-weight:700;font-size:12px}
+  .row-muted{opacity:.55}
+  .drop{flex:1;border:1.5px dashed var(--line);border-radius:12px;padding:9px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;min-height:64px;transition:.12s}
+  .drop.over{border-color:var(--green);background:#F1F8F1}
+  .drop:empty::before{content:"Arrastra socios aquí";color:#9AA79E;font-size:11.5px;width:100%;text-align:center;align-self:center}
+  .pcard{position:relative;display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px 9px 5px 5px;cursor:grab;user-select:none;transition:.1s}
+  .pcard:hover{border-color:var(--green);box-shadow:0 2px 6px rgba(0,0,0,.06)}
+  .pcard:active{cursor:grabbing}
+  .pcard.shared{border:1.5px dashed var(--shared);background:#FFFBEB}
+  .ava{position:relative;width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:700;font-size:11px;font-family:var(--display)}
+  .ava .badge{position:absolute;top:-5px;right:-5px;background:var(--shared);color:#fff;font-size:8.5px;font-weight:700;border-radius:9px;min-width:14px;height:14px;display:grid;place-items:center;padding:0 2px;border:1.5px solid #fff}
+  .pname{font-weight:600;font-size:12.5px;max-width:108px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pdots{display:flex;gap:5px;margin-left:2px}
+  .dot{width:9px;height:9px;border-radius:50%}
+  .dedpill{font-size:9.5px;font-weight:700;color:var(--shared);background:#FEF3C7;border-radius:7px;padding:1px 6px;margin-left:2px}
+  .cardx{margin-left:4px;color:#B0BAB2;font-size:13px;font-weight:700;cursor:pointer;line-height:1}
+  .cardx:hover{color:var(--gap)}
+  .bench{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+  .bench h2{font-family:var(--display);font-size:13px;margin:0 0 4px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .program{margin-top:14px;border:1.5px dashed #94A3B8;border-radius:14px;padding:12px 14px;background:#F8FAFC;color:#475569;font-size:12.5px}
+  .program b{color:#334155}
+  .scrim{position:fixed;inset:0;background:rgba(20,30,24,.45);display:none;place-items:center;z-index:50;padding:18px}
+  .scrim.show{display:grid}
+  .modal{background:#fff;border-radius:16px;padding:20px;width:min(480px,100%);max-height:90vh;overflow:auto}
+  .modal h3{font-family:var(--display);margin:0 0 2px;font-size:16px}
+  .modal .hint{color:var(--muted);font-size:12px;margin-bottom:14px}
+  .modal h4{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:16px 0 7px}
+  .field{display:flex;gap:8px;margin-bottom:4px}
+  .field input{flex:1;font-family:var(--body);font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:9px}
+  .hatgrid{display:flex;flex-direction:column;gap:7px}
+  .hatopt{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+  .hatopt.on{border-color:var(--green);background:#F1F8F1}
+  .hatopt .chip{cursor:pointer}
+  .hatopt .lvl{margin-left:auto;display:flex;gap:5px}
+  .lvlbtn{font-size:11px;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 7px;cursor:pointer;color:var(--ink)}
+  .lvlbtn.sel{color:#fff;border-color:transparent}
+  .sqrow{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:6px}
+  .sqrow.on{border-color:var(--green);background:#F1F8F1}
+  .sqtoggle{font-size:11px;font-weight:600;border:1px solid var(--line);border-radius:7px;padding:3px 9px;cursor:pointer;background:#fff;color:var(--ink)}
+  .sqtoggle.on{background:var(--green);color:#fff;border-color:var(--green)}
+  .modal-actions{display:flex;gap:8px;margin-top:18px}
+  .modal-actions .spacer{flex:1}
+  .danger{color:var(--gap);border-color:#FCA5A5}.danger:hover{background:#FEF2F2;color:var(--gap)}
+  .legend{margin-top:16px;color:var(--muted);font-size:11.5px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+  .legend .li{display:flex;align-items:center;gap:6px}
+  .lgdot{width:10px;height:10px;border-radius:50%}
+  .lgx{cursor:pointer;color:#B0BAB2;font-weight:700;margin-left:1px}.lgx:hover{color:var(--gap)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tablero de Squads — Podemos</h1>
+  <div class="sub">Coloca a cada socio en el squad que más lo energiza. Una persona puede estar en varios squads: su dedicación se reparte. Novato no cuenta como cobertura.</div>
+  <div class="toolbar">
+    <button class="primary" onclick="addPerson()">+ Agregar socio</button>
+    <button onclick="addRole()">+ Rol</button>
+    <button onclick="exportJSON()">Exportar tablero</button>
+    <button onclick="document.getElementById('imp').click()">Importar</button>
+    <input id="imp" type="file" accept="application/json" style="display:none" onchange="importJSON(event)">
+    <div class="spacer"></div>
+    <button onclick="resetBoard()">Reiniciar</button>
+  </div>
+</header>
+
+<div id="staffBanner" class="banner"></div>
+<div id="sharedNote" class="sharednote"></div>
+
+<main>
+  <div class="board" id="board"></div>
+  <div class="program">
+    <b>Habilitadores</b> — no es un squad: es un programa que pasa peticiones (KYC digital, ajustes de riesgo/CDC, cumplimiento normativo…) al squad dueño del componente. Pendiente: nombrar a su dueño. <b>Cumplimiento normativo</b> sigue sin owner.
+  </div>
+  <div class="bench">
+    <h2>Banca — socios sin asignar</h2>
+    <div class="drop" id="bench" ondragover="allow(event)" ondragleave="leave(event)" ondrop="drop(event,'bench')"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+</main>
+
+<div class="scrim" id="scrim" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h3 id="mTitle">Socio</h3>
+    <div class="hint">Nombre, los roles que porta (con su nivel) y en qué squads participa.</div>
+    <div class="field"><input id="mName" placeholder="Nombre del socio"></div>
+    <h4>Roles y nivel</h4>
+    <div class="hatgrid" id="mHats"></div>
+    <h4>Squads y dedicación</h4>
+    <div id="mSquads"></div>
+    <div class="modal-actions">
+      <button class="danger" onclick="deletePerson()">Eliminar</button>
+      <div class="spacer"></div>
+      <button onclick="closeModal()">Cancelar</button>
+      <button class="primary" onclick="saveModal()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_ROLES=["Producto","Data","Dev","QA"];
+let ROLES = {"Producto":{k:"#2E7D32"},"Data":{k:"#7C3AED"},"Dev":{k:"#BE123C"},"QA":{k:"#0F766E"}};
+const ROLE_PALETTE=["#0EA5E9","#DB2777","#D97706","#475569","#9333EA","#0891B2","#65A30D","#E11D48","#1D4ED8"];
+const LVL = {
+  "Experto":     {dot:"#16A34A", t:"🟢 Experto",     covers:true},
+  "Practicante": {dot:"#CA8A04", t:"🟡 Practicante", covers:true},
+  "Novato":      {dot:"#DC2626", t:"🔴 Novato",      covers:false},
+};
+const AVA = ["#2E7D32","#C2410C","#2563EB","#7C3AED","#0F766E","#DB2777","#D97706","#0EA5E9"];
+
+const TILES = [
+  {id:"origen", name:"Origen", scope:"atracción → desembolso", color:"#C2410C", min:4, max:6,
+   req:{"Producto":1,"Dev":2,"Data":1,"QA":1}},
+  {id:"cliente", name:"Cliente digital", scope:"vida del crédito", color:"#2563EB", min:4, max:5,
+   req:{"Producto":1,"Dev":2,"Data":1,"QA":1}},
+  {id:"colab", name:"Colaborador y operación", scope:"el CE · Spore", color:"#7C3AED", min:3, max:5,
+   req:{"Producto":1,"Dev":1,"Data":1,"QA":1}},
+  {id:"plataforma", name:"Plataforma financiera", scope:"desembolso · batch · data 1M", color:"#0F766E", min:3, max:6,
+   req:{"Producto":1,"Dev":2,"Data":2,"QA":1}, platform:true},
+];
+
+let state = seed();
+function seed(){
+  const h=(role,lvl)=>({role,lvl});
+  const mk=(name,squads,hats)=>({id:uid(),name,squads:squads.map(id=>({id,ded:0})),hats});
+  const ppl=[
+    mk("Persona 1",["origen"],[h("Producto","Experto"),h("Data","Practicante")]),
+    mk("Persona 2",["origen"],[h("Dev","Experto")]),
+    mk("Persona 3",["origen"],[h("Dev","Practicante")]),
+    mk("Persona 4",["cliente"],[h("Producto","Experto")]),
+    mk("Persona 5",["cliente"],[h("Dev","Experto"),h("Data","Novato")]),
+    mk("Persona 6",["cliente"],[h("Dev","Practicante")]),
+    mk("Persona 7",["colab"],[h("Producto","Practicante")]),
+    mk("Persona 8",["colab"],[h("Dev","Experto"),h("Data","Practicante")]),
+    mk("Persona 9",["plataforma"],[h("Data","Experto"),h("Dev","Practicante")]),
+    mk("Persona 10",["plataforma"],[h("Dev","Experto")]),
+    mk("Persona 11",[],[h("Producto","Practicante")]),
+    // La QA única, repartida en los 4 squads:
+    mk("Ana (QA)",["origen","cliente","colab","plataforma"],[h("QA","Experto")]),
+  ];
+  ppl.forEach(rebalance);
+  return {people:ppl};
+}
+function uid(){return Math.random().toString(36).slice(2,9)}
+function initials(n){return (n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase()||"?"}
+function avaColor(id){let s=0;for(const ch of id)s+=ch.charCodeAt(0);return AVA[s%AVA.length]}
+function covers(lvl){return LVL[lvl] && LVL[lvl].covers}
+function fmt(x){return Number.isInteger(x)?x:(+x.toFixed(2))}
+function getDed(p,tileId){const s=p.squads.find(s=>s.id===tileId);return s?s.ded:0}
+function rebalance(p){const n=p.squads.length;if(!n)return;const each=Math.round(100/n);p.squads.forEach(s=>s.ded=each);}
+function addToSquad(p,tileId){if(!p.squads.some(s=>s.id===tileId)){p.squads.push({id:tileId,ded:0});rebalance(p);}}
+function removeFromSquad(p,tileId){p.squads=p.squads.filter(s=>s.id!==tileId);rebalance(p);}
+
+function render(){
+  const board=document.getElementById("board"); board.innerHTML="";
+  TILES.forEach(t=>{
+    const members=state.people.filter(p=>p.squads.some(s=>s.id===t.id));
+    const tile=document.createElement("div");
+    tile.className="tile"+(t.platform?" platform":"");
+    tile.style.borderTop="3px solid "+t.color;
+    const sizeOk=members.length>=t.min && members.length<=t.max;
+    tile.innerHTML=`
+      <div class="tile-head">
+        <div class="hex" style="background:${t.color}">${t.name.split(" ")[0].slice(0,3).toUpperCase()}</div>
+        <div><div class="tile-name">${t.name}</div><div class="tile-scope">${t.scope}</div></div>
+        <div class="size-pill ${sizeOk?'ok':'bad'}">${members.length} / ${t.min}–${t.max}</div>
+      </div>
+      <div class="cov">${covRows(t,members)}</div>
+      <div class="drop" ondragover="allow(event)" ondragleave="leave(event)" ondrop="drop(event,'${t.id}')"></div>`;
+    board.appendChild(tile);
+    const drop=tile.querySelector(".drop");
+    members.forEach(p=>drop.appendChild(personCard(p,t.id)));
+  });
+  const bench=document.getElementById("bench"); bench.innerHTML="";
+  state.people.filter(p=>p.squads.length===0).forEach(p=>bench.appendChild(personCard(p,null)));
+  renderBanner(); renderShared(); renderLegend();
+}
+function covRows(t,members){
+  let html="";
+  for(const role in ROLES){
+    const need=t.req[role]||0;
+    let have=0, experts=0;
+    members.forEach(p=>{
+      if(p.hats.some(h=>h.role===role && covers(h.lvl))) have+=getDed(p,t.id)/100;
+      if(p.hats.some(h=>h.role===role && h.lvl==="Experto")) experts++;
+    });
+    const ok=have>=need;
+    const cls=need===0?"zero":(ok?"ok":"bad");
+    const mark=need===0?"—":(ok?"✓":"✕");
+    html+=`<div class="cov-row ${need===0?'row-muted':''}">
+      <span class="chip" style="background:${ROLES[role].k}">${role}</span>
+      <span class="cov-exp">${experts} 🟢</span>
+      <span class="cov-count ${cls}">${fmt(have)}/${need} ${mark}</span>
+      <span class="step">
+        <button onclick="adjustReq('${t.id}','${role}',-1)" title="Disminuir">−</button>
+        <span class="need">${need}</span>
+        <button onclick="adjustReq('${t.id}','${role}',1)" title="Aumentar">+</button>
+      </span></div>`;
+  }
+  return html;
+}
+function adjustReq(tileId,role,delta){
+  const t=TILES.find(x=>x.id===tileId); if(!t)return;
+  const next=Math.max(0,Math.min(9,(t.req[role]||0)+delta));
+  if(next===0) delete t.req[role]; else t.req[role]=next;
+  render();
+}
+function personCard(p,tileId){
+  const d=document.createElement("div");
+  d.className="pcard"+(p.squads.length>1?" shared":"");
+  d.draggable=true; d.dataset.id=p.id;
+  d.ondragstart=e=>e.dataTransfer.setData("id",p.id);
+  d.onclick=()=>openModal(p.id);
+  const dots=p.hats.map(h=>{
+    const lc=LVL[h.lvl]?LVL[h.lvl].dot:"#999"; const rc=ROLES[h.role]?ROLES[h.role].k:"#999";
+    return `<span class="dot" title="${h.role} · ${h.lvl}" style="background:${rc};box-shadow:0 0 0 1.5px #fff,0 0 0 3px ${lc}"></span>`;
+  }).join("");
+  const badge=p.squads.length>1?`<span class="badge">${p.squads.length}</span>`:"";
+  const ded=(tileId && p.squads.length>1)?`<span class="dedpill">${getDed(p,tileId)}%</span>`:"";
+  const x=tileId?`<span class="cardx" title="Quitar de este squad">✕</span>`:"";
+  d.innerHTML=`<span class="ava" style="background:${avaColor(p.id)}">${initials(p.name)}${badge}</span>
+    <span class="pname">${p.name}</span><span class="pdots">${dots}</span>${ded}${x}`;
+  if(tileId){
+    const xb=d.querySelector(".cardx");
+    xb.onclick=ev=>{ev.stopPropagation();removeFromSquad(p,tileId);render();};
+  }
+  return d;
+}
+function renderBanner(){
+  const demand={}, supply={};
+  for(const r in ROLES){demand[r]=0;supply[r]=0;}
+  TILES.forEach(t=>{for(const r in t.req)demand[r]=(demand[r]||0)+t.req[r];});
+  state.people.forEach(p=>p.hats.forEach(h=>{if(covers(h.lvl)&&supply[h.role]!=null)supply[h.role]++;}));
+  let short=false, segs="";
+  for(const r in ROLES){
+    const ok=supply[r]>=demand[r]; if(!ok)short=true;
+    segs+=`<span class="seg"><span style="color:${ROLES[r].k}">●</span> ${r}: ${supply[r]}/${demand[r]} ${ok?'✓':'✕'}</span>`;
+  }
+  const b=document.getElementById("staffBanner");
+  b.className="banner "+(short?"bad":"good");
+  b.innerHTML=`<b>Oferta capaz vs demanda total:</b> ${segs} `+
+    (short?`<span>— hay roles sin suficiente gente capaz (Practicante o más). Esa es la brecha que define la conversación.</span>`
+          :`<span>— alcanza para los cuatro squads; cuida no concentrar un rol en una sola persona.</span>`);
+}
+function renderShared(){
+  const sh=state.people.filter(p=>p.squads.length>1);
+  const el=document.getElementById("sharedNote");
+  if(!sh.length){el.innerHTML="";return;}
+  const items=sh.map(p=>{
+    const where=p.squads.map(s=>{const t=TILES.find(x=>x.id===s.id);return (t?t.name:s.id)+" "+s.ded+"%";}).join(" · ");
+    const total=p.squads.reduce((a,s)=>a+s.ded,0);
+    const over=total>100?` ⚠ ${total}%`:"";
+    return `<b>${p.name}</b> en ${p.squads.length} squads (${where})${over}`;
+  });
+  el.innerHTML="↔ Compartidos: "+items.join("  ·  ");
+}
+function renderLegend(){
+  const l=document.getElementById("legend"); l.innerHTML="";
+  for(const r in ROLES){
+    const removable=!DEFAULT_ROLES.includes(r);
+    l.innerHTML+=`<span class="li"><span class="lgdot" style="background:${ROLES[r].k}"></span>${r}`+
+      (removable?` <span class="lgx" onclick="removeRole('${r}')" title="Eliminar rol">✕</span>`:"")+`</span>`;
+  }
+  l.innerHTML+=`<span class="li" style="margin-left:auto">🟢 Experto · 🟡 Practicante · 🔴 Novato · clic en un socio para editar</span>`;
+}
+
+/* drag & drop */
+function allow(e){e.preventDefault();e.currentTarget.classList.add("over")}
+function leave(e){e.currentTarget.classList.remove("over")}
+function drop(e,loc){
+  e.preventDefault();e.currentTarget.classList.remove("over");
+  const id=e.dataTransfer.getData("id");
+  const p=state.people.find(x=>x.id===id); if(!p)return;
+  if(loc==="bench"){p.squads=[];} else {addToSquad(p,loc);}
+  render();
+}
+
+/* roles */
+function addRole(){
+  const name=(prompt("Nombre del nuevo rol (ej. Scrum Master, Externo):")||"").trim();
+  if(!name) return;
+  if(ROLES[name]){alert("Ese rol ya existe.");return;}
+  const used=Object.values(ROLES).map(r=>r.k);
+  const color=ROLE_PALETTE.find(c=>!used.includes(c))||ROLE_PALETTE[(Object.keys(ROLES).length)%ROLE_PALETTE.length];
+  ROLES[name]={k:color};
+  render();
+}
+function removeRole(name){
+  if(!confirm(`¿Eliminar el rol "${name}"? Se quita de las personas y de los squads.`))return;
+  delete ROLES[name];
+  state.people.forEach(p=>p.hats=p.hats.filter(h=>h.role!==name));
+  TILES.forEach(t=>delete t.req[name]);
+  render();
+}
+
+/* modal */
+let editingId=null;
+function openModal(id){
+  editingId=id;
+  const p=state.people.find(x=>x.id===id);
+  document.getElementById("mTitle").textContent="Editar socio";
+  document.getElementById("mName").value=p.name;
+  const box=document.getElementById("mHats"); box.innerHTML="";
+  for(const role in ROLES){
+    const has=p.hats.find(h=>h.role===role);
+    let lvls="";
+    for(const lv in LVL){
+      const sel=has&&has.lvl===lv;
+      const style=sel?`background:${LVL[lv].dot};`:"";
+      lvls+=`<button class="lvlbtn ${sel?'sel':''}" style="${style}${has?'':'opacity:.35;pointer-events:none'}" onclick="setLvl('${role}','${lv}')">${LVL[lv].t}</button>`;
+    }
+    const row=document.createElement("div");
+    row.className="hatopt"+(has?" on":"");
+    row.innerHTML=`<span class="chip" style="background:${ROLES[role].k}" onclick="toggleHat('${role}')">${role}</span><span class="lvl">${lvls}</span>`;
+    box.appendChild(row);
+  }
+  const sb=document.getElementById("mSquads"); sb.innerHTML="";
+  TILES.forEach(t=>{
+    const m=p.squads.find(s=>s.id===t.id);
+    const row=document.createElement("div");
+    row.className="sqrow"+(m?" on":"");
+    let ded="";
+    if(m){
+      ded=`<span class="step">
+        <button onclick="adjustDed('${t.id}',-5)">−</button>
+        <span class="need">${m.ded}%</span>
+        <button onclick="adjustDed('${t.id}',5)">+</button></span>`;
+    }
+    row.innerHTML=`<span style="width:11px;height:11px;border-radius:3px;background:${t.color}"></span>
+      <span style="font-weight:600;font-size:12.5px">${t.name}</span>
+      <button class="sqtoggle ${m?'on':''}" style="margin-left:auto" onclick="toggleSquad('${t.id}')">${m?'En el squad':'Fuera'}</button>${ded}`;
+    sb.appendChild(row);
+  });
+  document.getElementById("scrim").classList.add("show");
+}
+function toggleHat(role){
+  const p=state.people.find(x=>x.id===editingId);
+  const i=p.hats.findIndex(h=>h.role===role);
+  if(i>=0)p.hats.splice(i,1); else p.hats.push({role,lvl:"Practicante"});
+  openModal(editingId);
+}
+function setLvl(role,lvl){
+  const p=state.people.find(x=>x.id===editingId);
+  const h=p.hats.find(h=>h.role===role); if(h){h.lvl=lvl;openModal(editingId)}
+}
+function toggleSquad(tileId){
+  const p=state.people.find(x=>x.id===editingId);
+  if(p.squads.some(s=>s.id===tileId)) removeFromSquad(p,tileId); else addToSquad(p,tileId);
+  openModal(editingId); render();
+}
+function adjustDed(tileId,delta){
+  const p=state.people.find(x=>x.id===editingId);
+  const s=p.squads.find(s=>s.id===tileId); if(!s)return;
+  s.ded=Math.max(0,Math.min(100,s.ded+delta));
+  openModal(editingId); render();
+}
+function saveModal(){
+  const p=state.people.find(x=>x.id===editingId);
+  p.name=document.getElementById("mName").value.trim()||p.name;
+  closeModal();render();
+}
+function deletePerson(){state.people=state.people.filter(x=>x.id!==editingId);closeModal();render();}
+function closeModal(){document.getElementById("scrim").classList.remove("show");editingId=null}
+
+/* actions */
+function addPerson(){
+  const p={id:uid(),name:"Nuevo socio",squads:[],hats:[]};
+  state.people.push(p);render();openModal(p.id);
+}
+function resetBoard(){ if(confirm("¿Reiniciar el tablero? Se borra la asignación actual.")){state=seed();render()} }
+function exportJSON(){
+  const reqs={}; TILES.forEach(t=>reqs[t.id]=t.req);
+  const blob=new Blob([JSON.stringify({people:state.people,reqs,roles:ROLES},null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="tablero-squads-podemos.json";a.click();
+}
+function importJSON(e){
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{
+    const d=JSON.parse(r.result);
+    if(d.roles) ROLES=d.roles;
+    if(d.people){state={people:d.people}; state.people.forEach(p=>{if(!p.squads)p.squads=[];});}
+    if(d.reqs){TILES.forEach(t=>{if(d.reqs[t.id])t.req=d.reqs[t.id];});}
+    render();
+  }catch(err){alert("Archivo no válido")}};
+  r.readAsText(f); e.target.value="";
+}
+render();
+</script>
+</body>
+</html>
